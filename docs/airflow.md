@@ -131,19 +131,21 @@ The working directory is set to the project root to ensure proper path resolutio
 ### Starting Airflow
 
 ```bash
-docker-compose -f docker-compose-airflow.yml up -d
+docker compose up -d
 ```
 
-This command starts:
+This command starts the whole stack from the single
+`docker-compose.yml` at the project root:
 - PostgreSQL database (port 5434)
 - Airflow Webserver (port 8080)
 - Airflow Scheduler
 - Airflow Init (runs once and exits)
+- Metabase (port 3000)
 
 ### Stopping Airflow
 
 ```bash
-docker-compose -f docker-compose-airflow.yml down
+docker compose down
 ```
 
 ### Viewing Logs

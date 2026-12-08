@@ -298,6 +298,24 @@ cp .env.example .env
 
 Nunca commite o `.env`. Não há senha padrão no projeto.
 
+### Subir a stack com Docker
+
+Um só comando sobe Postgres, Airflow e Metabase:
+
+```bash
+docker compose up -d
+```
+
+- Postgres na porta 5434
+- Airflow na porta 8080
+- Metabase na porta 3000
+
+Para parar tudo:
+
+```bash
+docker compose down
+```
+
 ### Instalar dependências
 
 ```bash

@@ -1,4 +1,15 @@
-version: '3.8'
+# Single Compose file for the whole stack.
+#
+# One command brings everything up:
+#   docker compose up -d
+#   docker compose down
+#
+# Services:
+#   postgres          ERP + Airflow metadata database (port 5434)
+#   airflow-init      one-shot Airflow DB migration + admin user
+#   airflow-webserver Airflow UI (port 8080)
+#   airflow-scheduler Airflow scheduler
+#   metabase          dashboards (port 3000)
 
 services:
   postgres:
@@ -20,6 +31,140 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - portfolio_network
+
+  airflow-init:
+    image: apache/airflow:2.11.2-python3.10
+    container_name: airflow_init
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/airflow
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?Set AIRFLOW_FERNET_KEY in .env}
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      _AIRFLOW_DB_MIGRATE: 'true'
+      _AIRFLOW_WWW_USER_CREATE: 'true'
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER:?Set AIRFLOW_ADMIN_USER in .env}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?Set AIRFLOW_ADMIN_PASSWORD in .env}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: portfolio_db
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    command: >
+      bash -c "
+      pip install --user "duckdb==1.5.6" "pandas==2.3.3" "sqlalchemy==2.0.59" "psycopg2-binary==2.9.13" "pyarrow==25.0.0" &&
+      airflow db migrate &&
+      airflow users create -r Admin -u $${AIRFLOW_ADMIN_USER} -e $${AIRFLOW_ADMIN_EMAIL} -f airflow -l admin -p $${AIRFLOW_ADMIN_PASSWORD}
+      "
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/plugins:/opt/airflow/plugins
+      - ./airflow/config:/opt/airflow/config
+      - .:/opt/airflow/project
+    networks:
+      - portfolio_network
+
+  airflow-webserver:
+    image: apache/airflow:2.11.2-python3.10
+    container_name: airflow_webserver
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/airflow
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?Set AIRFLOW_FERNET_KEY in .env}
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW_WEBSERVER_SECRET_KEY: ${AIRFLOW_WEBSERVER_SECRET_KEY:?Set AIRFLOW_WEBSERVER_SECRET_KEY in .env}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: portfolio_db
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    command: >
+      bash -c "
+      pip install --user "duckdb==1.5.6" "pandas==2.3.3" "sqlalchemy==2.0.59" "psycopg2-binary==2.9.13" "pyarrow==25.0.0" &&
+      airflow webserver
+      "
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/plugins:/opt/airflow/plugins
+      - ./airflow/config:/opt/airflow/config
+      - .:/opt/airflow/project
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - portfolio_network
+
+  airflow-scheduler:
+    image: apache/airflow:2.11.2-python3.10
+    container_name: airflow_scheduler
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/airflow
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?Set AIRFLOW_FERNET_KEY in .env}
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW_WEBSERVER_SECRET_KEY: ${AIRFLOW_WEBSERVER_SECRET_KEY:?Set AIRFLOW_WEBSERVER_SECRET_KEY in .env}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: portfolio_db
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    command: >
+      bash -c "
+      pip install --user "duckdb==1.5.6" "pandas==2.3.3" "sqlalchemy==2.0.59" "psycopg2-binary==2.9.13" "pyarrow==25.0.0" &&
+      airflow scheduler
+      "
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/plugins:/opt/airflow/plugins
+      - ./airflow/config:/opt/airflow/config
+      - .:/opt/airflow/project
+    healthcheck:
+      test: ["CMD-SHELL", "airflow dags list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - portfolio_network
+
+  metabase:
+    image: metabase/metabase:v0.65.9.1
+    container_name: metabase
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    networks:
+      - portfolio_network
 
 volumes:
   postgres_data:
+
+networks:
+  portfolio_network:
+    driver: bridge
