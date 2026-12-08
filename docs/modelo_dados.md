@@ -50,13 +50,10 @@ Armazena informações dos pedidos realizados pelos clientes.
 | id_pedido | SERIAL | Identificador único do pedido | PK |
 | id_cliente | INTEGER | Identificador do cliente | FK |
 | data_pedido | DATE | Data do pedido | - |
-| status | VARCHAR(20) | Status do pedido | - |
-| valor_total | DECIMAL(10,2) | Valor total do pedido | - |
 
 **Índices:**
 - idx_pedidos_id_cliente (id_cliente)
 - idx_pedidos_data_pedido (data_pedido)
-- idx_pedidos_status (status)
 
 **Relacionamentos:**
 - id_cliente → clientes(id)
@@ -71,7 +68,6 @@ Armazena os itens individuais de cada pedido.
 | id_produto | INTEGER | Identificador do produto | FK |
 | quantidade | INTEGER | Quantidade do produto | - |
 | preco_unitario | DECIMAL(10,2) | Preço unitário na venda | - |
-| subtotal | DECIMAL(10,2) | Subtotal (quantidade * preco_unitario) | GENERATED |
 
 **Índices:**
 - idx_itens_pedido_id_pedido (id_pedido)
@@ -130,27 +126,28 @@ Dimensão que descreve os produtos disponíveis.
 ### Fato: fato_vendas
 Tabela fato que armazena as transações de vendas.
 
+Modelo canônico, o mesmo produzido por `etl/transform/build_curated_layer.py`
+(e reutilizado por `etl/transform/criar_fato_vendas.py`), descrito em
+`sql/transform/fato_vendas.sql` e criado no DW por
+`sql/dw/create_dw_schema.sql`. Chave primária: `(id_pedido, id_produto)`.
+Não há `status` em pedidos nem `subtotal` em itens_pedido no ERP
+(`sql/ddl/create_erp_schema.sql`), por isso essas colunas não existem aqui.
+
 | Coluna | Tipo | Descrição | Origem |
 |--------|------|-----------|--------|
-| sk_venda | INTEGER | Surrogate Key da venda | Gerada |
-| nk_pedido | INTEGER | Natural Key do pedido | itens_pedido.id_pedido |
-| sk_produto | INTEGER | Foreign Key para dim_produto | dim_produto.sk_produto |
-| sk_cliente | INTEGER | Foreign Key para dim_cliente | dim_cliente.sk_cliente |
+| id_pedido | INTEGER | Identificador do pedido | pedidos.id_pedido |
+| data_pedido | DATE | Data da venda | pedidos.data_pedido |
+| id_cliente | INTEGER | Foreign Key para dim_cliente | pedidos.id_cliente |
+| id_produto | INTEGER | Foreign Key para dim_produto | itens_pedido.id_produto |
 | quantidade | INTEGER | Quantidade vendida | itens_pedido.quantidade |
 | preco_unitario | DECIMAL(10,2) | Preço unitário na venda | itens_pedido.preco_unitario |
-| valor_total | DECIMAL(10,2) | Valor total da venda | itens_pedido.subtotal |
-| data_venda | DATE | Data da venda | pedidos.data_pedido |
-| status | VARCHAR(20) | Status do pedido | pedidos.status |
-| extract_timestamp | TIMESTAMP | Timestamp da extração | Gerada |
-| dw_load_timestamp | TIMESTAMP | Timestamp da carga no DW | Gerada |
+| valor_total | DECIMAL(10,2) | Valor total da venda | quantidade * preco_unitario |
 
 **Características:**
-- sk_venda: Chave surrogate única para cada item vendido
-- nk_pedido: Chave natural do pedido (para rastreabilidade)
-- sk_produto: Foreign Key para dim_produto
-- sk_cliente: Foreign Key para dim_cliente
+- Uma linha por item de pedido (grão: item)
+- id_cliente e id_produto: Foreign Keys para dim_cliente e dim_produto
 - Métricas: quantidade, preco_unitario, valor_total
-- Dimensões: data_venda, status
+- Dimensões: data_pedido (via dim_data)
 
 ## Diagrama do Modelo Dimensional
 
@@ -175,19 +172,16 @@ Tabela fato que armazena as transações de vendas.
                              │ N
                              │
                     ┌────────▼─────────┐
-                    │  fato_vendas     │
-                    ├──────────────────┤
-                    │ sk_venda (PK)    │
-                    │ nk_pedido        │
-                    │ sk_produto (FK)  │◄─────────┐
-                    │ sk_cliente (FK)  │          │
-                    │ quantidade       │          │
-                    │ preco_unitario   │          │
-                    │ valor_total      │          │
-                    │ data_venda       │          │
-                    │ status           │          │
-                    │ extract_ts       │          │
-                    │ dw_load_ts       │          │
+                     │  fato_vendas     │
+                     ├──────────────────┤
+                     │ id_pedido (PK)   │
+                     │ id_produto (PK)  │◄─────────┐
+                     │ id_cliente (FK)  │          │
+                     │ data_pedido (FK) │          │
+                     │ quantidade       │          │
+                     │ preco_unitario   │          │
+                     │ valor_total      │          │
+                     └──────────────────┘          │
                     └──────────────────┘          │
                              │                    │
                              │ N                  │ 1
@@ -242,31 +236,27 @@ ativo                   →  ativo
 
 ### pedidos + itens_pedido → fato_vendas
 ```
+ERP (pedidos)           →  DW (fato_vendas)
+id_pedido               →  id_pedido
+id_cliente              →  id_cliente (via dim_cliente)
+data_pedido             →  data_pedido
+
 ERP (itens_pedido)      →  DW (fato_vendas)
-id_item                 →  sk_venda
-id_pedido               →  nk_pedido
-id_produto              →  sk_produto (via dim_produto)
+id_pedido               →  id_pedido
+id_produto              →  id_produto (via dim_produto)
 quantidade              →  quantidade
 preco_unitario          →  preco_unitario
-subtotal                →  valor_total
-
-ERP (pedidos)           →  DW (fato_vendas)
-id_cliente              →  sk_cliente (via dim_cliente)
-data_pedido             →  data_venda
-status                  →  status
-
-(Gerado)                →  extract_timestamp
-(Gerado)                →  dw_load_timestamp
+quantidade*preco_unitario → valor_total
 ```
 
 ## Métricas e KPIs
 
 ### Métricas Disponíveis
 1. **Receita Total**: Soma de valor_total em fato_vendas
-2. **Receita por Cliente**: Soma de valor_total agrupado por sk_cliente
-3. **Receita por Produto**: Soma de valor_total agrupado por sk_produto
+2. **Receita por Cliente**: Soma de valor_total agrupado por id_cliente
+3. **Receita por Produto**: Soma de valor_total agrupado por id_produto
 4. **Receita por Cidade**: Soma de valor_total agrupado por cidade (via dim_cliente)
-5. **Ticket Médio**: Média de valor_total por venda
+5. **Ticket Médio**: Média do total por pedido (soma de valor_total por id_pedido)
 6. **Produto Mais Vendido**: Produto com maior quantidade vendida
 
 ### KPIs Sugeridos
@@ -282,21 +272,16 @@ status                  →  status
 ### Validação de Dados
 1. **Clientes**: Apenas clientes ativos (ativo = TRUE)
 2. **Produtos**: Apenas produtos ativos (ativo = TRUE)
-3. **Pedidos**: Apenas pedidos com status concluído/enviado/entregue
+3. **Pedidos**: Sem filtro por status — pedidos não têm status no ERP
 4. **Vendas**: Valor total deve ser positivo
 5. **Quantidade**: Quantidade deve ser maior que zero
 
 ### Transformações
-1. **Chaves Surrogate**: Geradas automaticamente no DW
-2. **Timestamps**: Adicionados em cada etapa (extract, load)
-3. **Status**: Filtragem de pedidos não concluídos
-4. **Cálculos**: subtotal = quantidade * preco_unitario
+1. **Chaves**: Chaves naturais do ERP (id_pedido, id_cliente, id_produto)
+2. **Cálculos**: valor_total = quantidade * preco_unitario
 
 ### Linhagem de Dados
-- **extract_timestamp**: Quando o dado foi extraído do ERP
-- **dw_load_timestamp**: Quando o dado foi carregado no DW
-- **nk_***: Chaves naturais para rastreabilidade
-- **sk_***: Chaves surrogate para performance
+- **id_pedido, id_cliente, id_produto**: Chaves naturais do ERP, usadas para rastreabilidade e joins com as dimensões
 
 ## Performance e Otimização
 
@@ -311,14 +296,13 @@ CREATE INDEX idx_dim_produto_sk_produto ON dim_produto(sk_produto);
 CREATE INDEX idx_dim_produto_categoria ON dim_produto(categoria);
 
 -- fato_vendas
-CREATE INDEX idx_fato_vendas_sk_venda ON fato_vendas(sk_venda);
-CREATE INDEX idx_fato_vendas_sk_produto ON fato_vendas(sk_produto);
-CREATE INDEX idx_fato_vendas_sk_cliente ON fato_vendas(sk_cliente);
-CREATE INDEX idx_fato_vendas_data_venda ON fato_vendas(data_venda);
+CREATE INDEX idx_fato_vendas_id_produto ON fato_vendas(id_produto);
+CREATE INDEX idx_fato_vendas_id_cliente ON fato_vendas(id_cliente);
+CREATE INDEX idx_fato_vendas_data_pedido ON fato_vendas(data_pedido);
 ```
 
 ### Particionamento (Futuro)
-- **Por Data**: Particionar fato_vendas por data_venda (mensal/anual)
+- **Por Data**: Particionar fato_vendas por data_pedido (mensal/anual)
 - **Por Região**: Particionar dim_cliente por região geográfica
 - **Por Categoria**: Particionar dim_produto por categoria
 
