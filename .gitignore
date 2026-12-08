@@ -6,6 +6,11 @@ venv/
 .vscode/
 .idea/
 
+# Generated data - produced by running the pipeline, never committed.
+# run_pipeline.py regenerates data/raw, data/curated and data/analytics.
+data/raw/*.parquet
+data/curated/*.parquet
+data/analytics/*.parquet
 data/processed/*.parquet
 
 *.log
