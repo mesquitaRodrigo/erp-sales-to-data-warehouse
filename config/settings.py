@@ -11,16 +11,42 @@ from pathlib import Path
 BASE_DIR = Path(__file__).parent.parent
 
 # Database Configuration (ERP - PostgreSQL)
-DB_CONFIG = {
-    "host": os.getenv("DB_HOST", "localhost"),
-    "port": int(os.getenv("DB_PORT", "5434")),
-    "database": os.getenv("DB_NAME", "portfolio_db"),
-    "user": os.getenv("DB_USER", "admin"),
-    "password": os.getenv("DB_PASSWORD", "admin123"),
-}
+# Security: there is no default user or password in this file.
+# Set DB_USER and DB_PASSWORD in the environment (copy .env.example
+# to .env and choose a strong password), or set DATABASE_URL directly.
+# The old default password was removed from the code; do not reuse it,
+# it remains visible in the git history.
+def _required_env(name: str) -> str:
+    value = os.getenv(name)
+    if not value:
+        raise RuntimeError(
+            f"Missing required environment variable {name}. "
+            "Copy .env.example to .env and set a strong password."
+        )
+    return value
 
-# SQLAlchemy Database URL
-DATABASE_URL = f"postgresql://{DB_CONFIG['user']}:{DB_CONFIG['password']}@{DB_CONFIG['host']}:{DB_CONFIG['port']}/{DB_CONFIG['database']}"
+
+DATABASE_URL = os.getenv("DATABASE_URL")
+if DATABASE_URL:
+    DB_CONFIG = {
+        "host": os.getenv("DB_HOST", "localhost"),
+        "port": int(os.getenv("DB_PORT", "5434")),
+        "database": os.getenv("DB_NAME", "portfolio_db"),
+        "user": os.getenv("DB_USER", ""),
+        "password": os.getenv("DB_PASSWORD", ""),
+    }
+else:
+    DB_CONFIG = {
+        "host": os.getenv("DB_HOST", "localhost"),
+        "port": int(os.getenv("DB_PORT", "5434")),
+        "database": os.getenv("DB_NAME", "portfolio_db"),
+        "user": _required_env("DB_USER"),
+        "password": _required_env("DB_PASSWORD"),
+    }
+    DATABASE_URL = (
+        f"postgresql://{DB_CONFIG['user']}:{DB_CONFIG['password']}"
+        f"@{DB_CONFIG['host']}:{DB_CONFIG['port']}/{DB_CONFIG['database']}"
+    )
 
 # Directory Paths - Data Lake Architecture
 DATA_DIR = BASE_DIR / "data"
