@@ -278,6 +278,15 @@ git clone https://github.com/mesquitaRodrigo/erp-sales-to-data-warehouse.git
 cd erp-sales-to-data-warehouse
 ```
 
+### Configurar credenciais
+
+```bash
+cp .env.example .env
+# Edite .env e escolha uma senha forte para DB_PASSWORD
+```
+
+Nunca commite o `.env`. Não há senha padrão no projeto.
+
 ### Instalar dependências
 
 ```bash
@@ -364,6 +373,13 @@ Além de:
 * Monitoramento de pipelines
 
 ---
+
+## Segurança
+
+* Não há senha padrão: `DB_USER` e `DB_PASSWORD` são obrigatórios por variável de ambiente, ou use `DATABASE_URL`.
+* Copie `.env.example` para `.env` e escolha uma senha forte. O `.env` já está no `.gitignore`.
+* A senha padrão antiga foi removida do código, mas continua visível no histórico do Git. Não a reutilize em nenhum lugar. Se ela foi usada fora deste projeto de exemplo, troque-a onde foi usada.
+* No CI, o Postgres é um container efêmero com autenticação `trust`, sem senha, destruído ao fim da execução.
 
 ## Autor
 
