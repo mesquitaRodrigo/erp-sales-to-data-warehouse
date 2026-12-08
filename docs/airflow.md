@@ -2,7 +2,7 @@
 
 ## Overview
 
-Apache Airflow has been integrated into the portfolio-data-engineering project to orchestrate the complete ETL pipeline. This document explains the architecture, DAG structure, scheduler configuration, and execution flow.
+Apache Airflow has been integrated into the erp-sales-to-data-warehouse project to orchestrate the complete ETL pipeline. This document explains the architecture, DAG structure, scheduler configuration, and execution flow.
 
 ## Architecture
 
