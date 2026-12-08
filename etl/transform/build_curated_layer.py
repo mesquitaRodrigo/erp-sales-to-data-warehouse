@@ -13,6 +13,10 @@ from pathlib import Path
 def create_dim_cliente():
     """
     Create dim_cliente dimension table.
+
+    Canonical dim_cliente implementation for the project.
+    etl/transform/criar_dim_cliente.py and
+    sql/transform/dim_cliente.sql produce this same model.
     
     Source: data/raw/clientes.parquet
     Target: data/curated/dim_cliente.parquet
@@ -41,6 +45,10 @@ def create_dim_cliente():
 def create_dim_produto():
     """
     Create dim_produto dimension table.
+
+    Canonical dim_produto implementation for the project.
+    etl/transform/criar_dim_produto.py and
+    sql/transform/dim_produto.sql produce this same model.
     
     Source: data/raw/produtos.parquet
     Target: data/curated/dim_produto.parquet
