@@ -1,7 +1,0 @@
-services:
-  metabase:
-    image: metabase/metabase:latest
-    container_name: metabase
-    ports:
-      - "3000:3000"
-    restart: unless-stopped
