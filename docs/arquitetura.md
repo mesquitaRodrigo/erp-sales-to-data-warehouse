@@ -145,9 +145,9 @@ Este projeto implementa uma arquitetura em camadas inspirada em Data Lake + Data
 ### Transform (Transformação)
 - **Localização**: `etl/transform/`
 - **Scripts**:
-  - criar_dim_cliente.py
-  - criar_dim_produto.py
   - build_curated_layer.py (implementação canônica de dim_cliente, dim_produto, dim_data e fato_vendas)
+  - criar_dim_cliente.py (atalho que reutiliza `create_dim_cliente()` de build_curated_layer.py)
+  - criar_dim_produto.py (atalho que reutiliza `create_dim_produto()` de build_curated_layer.py)
   - criar_fato_vendas.py (atalho que reutiliza `create_fato_vendas()` de build_curated_layer.py)
 - **SQL**: `sql/transform/`
 - **Função**: Transformar dados brutos em modelo dimensional
