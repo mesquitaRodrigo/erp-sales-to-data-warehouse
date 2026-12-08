@@ -241,7 +241,7 @@ print(history)
 ### Via SQL Direto
 
 ```bash
-psql -h localhost -p 5434 -U admin -d portfolio_db -c "
+psql -h localhost -p 5434 -U $DB_USER -d portfolio_db -c "
 SELECT * FROM audit.pipeline_execution 
 ORDER BY inicio_execucao DESC 
 LIMIT 20;
@@ -333,7 +333,7 @@ python3 test_project.py
 ## Inicializar Audit Schema
 
 ```bash
-psql -h localhost -p 5434 -U admin -d portfolio_db -f sql/audit/create_audit_schema.sql
+psql -h localhost -p 5434 -U $DB_USER -d portfolio_db -f sql/audit/create_audit_schema.sql
 ```
 
 ## Gerar Métricas de Qualidade
@@ -439,7 +439,7 @@ erp-sales-to-data-warehouse/
 ### 1. Inicializar Audit Schema
 
 ```bash
-psql -h localhost -p 5434 -U admin -d portfolio_db -f sql/audit/create_audit_schema.sql
+psql -h localhost -p 5434 -U $DB_USER -d portfolio_db -f sql/audit/create_audit_schema.sql
 ```
 
 ### 2. Executar Pipeline Completa
@@ -463,7 +463,7 @@ python3 test_project.py
 ### 5. Consultar Histórico de Execuções
 
 ```bash
-psql -h localhost -p 5434 -U admin -d portfolio_db -c "
+psql -h localhost -p 5434 -U $DB_USER -d portfolio_db -c "
 SELECT * FROM audit.pipeline_execution 
 ORDER BY inicio_execucao DESC 
 LIMIT 10;
