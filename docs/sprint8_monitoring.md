@@ -2,7 +2,7 @@
 
 ## Overview
 
-Sprint 8 implementa observabilidade, monitoramento e logging centralizado para o projeto portfolio-data-engineering. Esta sprint adiciona capacidades de rastreamento de execuções, métricas de qualidade de dados, auditoria em PostgreSQL e dashboards de monitoramento.
+Sprint 8 implementa observabilidade, monitoramento e logging centralizado para o projeto erp-sales-to-data-warehouse. Esta sprint adiciona capacidades de rastreamento de execuções, métricas de qualidade de dados, auditoria em PostgreSQL e dashboards de monitoramento.
 
 ## Arquitetura
 
@@ -41,7 +41,7 @@ Sprint 8 implementa observabilidade, monitoramento e logging centralizado para o
 ## Estrutura de Diretórios
 
 ```
-portfolio-data-engineering/
+erp-sales-to-data-warehouse/
 ├── config/
 │   └── logging_config.py          # Configuração de logging estruturado
 ├── logs/
@@ -405,7 +405,7 @@ Consulte `docs/observability_dashboard.md` para:
 ### Estrutura Final de Diretórios
 
 ```
-portfolio-data-engineering/
+erp-sales-to-data-warehouse/
 ├── config/
 │   ├── settings.py
 │   └── logging_config.py          # NOVO
