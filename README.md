@@ -299,6 +299,11 @@ pip install -r requirements.txt
 python3 run_pipeline.py
 ```
 
+Os arquivos Parquet em `data/raw`, `data/curated` e `data/analytics`
+são gerados por essa execução e não ficam versionados no Git
+(estão no `.gitignore`). Depois de clonar o repositório, rode a
+pipeline antes dos testes.
+
 ### Executar testes
 
 ```bash
