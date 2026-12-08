@@ -246,25 +246,29 @@ Taxa de Sucesso: 100%
 
 ## Testes Automatizados
 
-Cobertura atual:
+Testes com pytest, em `tests/`, baseados em regras e não em contagens
+fixas. Eles usam dados sintéticos em diretório temporário e não
+precisam de PostgreSQL:
 
-```text
-Total de Testes: 69
-Testes Aprovados: 69
-Taxa de Sucesso: 100%
+```bash
+python -m pytest tests/ -v
 ```
 
-Validações:
+O que eles validam:
 
-* Conexão PostgreSQL
-* Estrutura ERP
-* Dados ERP
-* Integridade Referencial
-* Raw Layer
-* Curated Layer
-* Analytics Layer
-* Schemas
-* Contagem de Registros
+* Curated Layer: `valor_total = quantidade * preco_unitario`,
+  chaves estrangeiras, chave primária `(id_pedido, id_produto)` única
+  e exclusão de itens órfãos
+* SQL de transformação (`sql/transform/`): mesmo modelo canônico
+  da implementação em Python
+* Analytics SQL: receita total, ticket médio por pedido (não por
+  item), receita por cliente/produto e top produtos
+* `config/settings.py`: sem senha padrão, erro claro sem
+  `DB_USER`/`DB_PASSWORD` e aceite de `DATABASE_URL`
+
+O script antigo `test_project.py` continua no repositório como
+checagem de integração manual: ele precisa do PostgreSQL no ar e
+da pipeline já executada, porque verifica arquivos e tabelas reais.
 
 ---
 
@@ -305,6 +309,13 @@ são gerados por essa execução e não ficam versionados no Git
 pipeline antes dos testes.
 
 ### Executar testes
+
+```bash
+python -m pytest tests/ -v
+```
+
+Para a checagem de integração manual (PostgreSQL no ar e pipeline
+já executada):
 
 ```bash
 python3 test_project.py
