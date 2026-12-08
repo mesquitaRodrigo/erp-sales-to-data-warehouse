@@ -117,6 +117,10 @@ def create_dim_data():
 def create_fato_vendas():
     """
     Create fato_vendas fact table.
+
+    Canonical fato_vendas implementation for the project.
+    etl/transform/criar_fato_vendas.py and
+    sql/transform/fato_vendas.sql produce this same model.
     
     Source: data/raw/pedidos.parquet + data/raw/itens_pedido.parquet
     Target: data/curated/fato_vendas.parquet
