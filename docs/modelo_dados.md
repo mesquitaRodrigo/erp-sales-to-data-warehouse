@@ -13,17 +13,12 @@ Armazena informações dos clientes do sistema.
 
 | Coluna | Tipo | Descrição | Chave |
 |--------|------|-----------|-------|
-| id | SERIAL | Identificador único do cliente | PK |
+| id_cliente | SERIAL | Identificador único do cliente | PK |
 | nome | VARCHAR(100) | Nome completo do cliente | - |
 | cidade | VARCHAR(100) | Cidade do cliente | - |
-| email | VARCHAR(100) | Email do cliente | - |
-| telefone | VARCHAR(20) | Telefone do cliente | - |
-| data_cadastro | DATE | Data de cadastro do cliente | - |
-| ativo | BOOLEAN | Status do cliente (ativo/inativo) | - |
 
 **Índices:**
 - idx_clientes_cidade (cidade)
-- idx_clientes_ativo (ativo)
 
 ### Tabela: produtos
 Armazena informações dos produtos disponíveis para venda.
@@ -34,13 +29,9 @@ Armazena informações dos produtos disponíveis para venda.
 | nome | VARCHAR(100) | Nome do produto | - |
 | categoria | VARCHAR(50) | Categoria do produto | - |
 | preco | DECIMAL(10,2) | Preço unitário do produto | - |
-| estoque | INTEGER | Quantidade em estoque | - |
-| data_cadastro | DATE | Data de cadastro do produto | - |
-| ativo | BOOLEAN | Status do produto (ativo/inativo) | - |
 
 **Índices:**
 - idx_produtos_categoria (categoria)
-- idx_produtos_ativo (ativo)
 
 ### Tabela: pedidos
 Armazena informações dos pedidos realizados pelos clientes.
@@ -56,7 +47,7 @@ Armazena informações dos pedidos realizados pelos clientes.
 - idx_pedidos_data_pedido (data_pedido)
 
 **Relacionamentos:**
-- id_cliente → clientes(id)
+- id_cliente → clientes(id_cliente)
 
 ### Tabela: itens_pedido
 Armazena os itens individuais de cada pedido.
@@ -84,44 +75,37 @@ A camada curada utiliza um modelo estrela (Star Schema) otimizado para consultas
 ### Dimensão: dim_cliente
 Dimensão que descreve os clientes do sistema.
 
+Modelo canônico, o mesmo produzido por `etl/transform/build_curated_layer.py`
+(e reutilizado por `etl/transform/criar_dim_cliente.py`), descrito em
+`sql/transform/dim_cliente.sql` e criado no DW por
+`sql/dw/create_dw_schema.sql`.
+
 | Coluna | Tipo | Descrição | Origem |
 |--------|------|-----------|--------|
-| sk_cliente | INTEGER | Surrogate Key (chave substituta) | Gerada |
-| nk_cliente | INTEGER | Natural Key (chave natural) | clientes.id |
+| id_cliente | INTEGER | Identificador do cliente | clientes.id_cliente |
 | nome | VARCHAR(100) | Nome completo do cliente | clientes.nome |
 | cidade | VARCHAR(100) | Cidade do cliente | clientes.cidade |
-| email | VARCHAR(100) | Email do cliente | clientes.email |
-| telefone | VARCHAR(20) | Telefone do cliente | clientes.telefone |
-| data_cadastro | DATE | Data de cadastro | clientes.data_cadastro |
-| ativo | BOOLEAN | Status do cliente | clientes.ativo |
-| extract_timestamp | TIMESTAMP | Timestamp da extração | Gerada |
-| dw_load_timestamp | TIMESTAMP | Timestamp da carga no DW | Gerada |
 
 **Características:**
-- sk_cliente: Chave surrogate interna do DW
-- nk_cliente: Chave natural do sistema fonte
-- Metadados de linhagem (extract_timestamp, dw_load_timestamp)
+- id_cliente: Chave natural do ERP, chave primária da dimensão
 
 ### Dimensão: dim_produto
 Dimensão que descreve os produtos disponíveis.
 
+Modelo canônico, o mesmo produzido por `etl/transform/build_curated_layer.py`
+(e reutilizado por `etl/transform/criar_dim_produto.py`), descrito em
+`sql/transform/dim_produto.sql` e criado no DW por
+`sql/dw/create_dw_schema.sql`.
+
 | Coluna | Tipo | Descrição | Origem |
 |--------|------|-----------|--------|
-| sk_produto | INTEGER | Surrogate Key (chave substituta) | Gerada |
-| nk_produto | INTEGER | Natural Key (chave natural) | produtos.id_produto |
+| id_produto | INTEGER | Identificador do produto | produtos.id_produto |
 | nome | VARCHAR(100) | Nome do produto | produtos.nome |
 | categoria | VARCHAR(50) | Categoria do produto | produtos.categoria |
 | preco | DECIMAL(10,2) | Preço unitário atual | produtos.preco |
-| estoque | INTEGER | Quantidade em estoque | produtos.estoque |
-| data_cadastro | DATE | Data de cadastro | produtos.data_cadastro |
-| ativo | BOOLEAN | Status do produto | produtos.ativo |
-| extract_timestamp | TIMESTAMP | Timestamp da extração | Gerada |
-| dw_load_timestamp | TIMESTAMP | Timestamp da carga no DW | Gerada |
 
 **Características:**
-- sk_produto: Chave surrogate interna do DW
-- nk_produto: Chave natural do sistema fonte
-- Metadados de linhagem (extract_timestamp, dw_load_timestamp)
+- id_produto: Chave natural do ERP, chave primária da dimensão
 
 ### Fato: fato_vendas
 Tabela fato que armazena as transações de vendas.
@@ -155,16 +139,9 @@ Não há `status` em pedidos nem `subtotal` em itens_pedido no ERP
                     ┌──────────────────┐
                     │   dim_cliente    │
                     ├──────────────────┤
-                    │ sk_cliente (PK)  │
-                    │ nk_cliente       │
+                    │ id_cliente (PK)  │
                     │ nome             │
                     │ cidade           │
-                    │ email            │
-                    │ telefone         │
-                    │ data_cadastro    │
-                    │ ativo            │
-                    │ extract_ts       │
-                    │ dw_load_ts       │
                     └────────┬─────────┘
                              │
                              │ 1
@@ -182,24 +159,17 @@ Não há `status` em pedidos nem `subtotal` em itens_pedido no ERP
                      │ preco_unitario   │          │
                      │ valor_total      │          │
                      └──────────────────┘          │
-                    └──────────────────┘          │
                              │                    │
                              │ N                  │ 1
                              │                    │
                     ┌────────▼─────────┐    ┌─────┴──────────┐
                     │  dim_produto     │    │  dim_tempo    │
                     ├──────────────────┤    ├───────────────┤
-                    │ sk_produto (PK)  │    │ sk_tempo (PK) │
-                    │ nk_produto       │    │ data_venda    │
-                    │ nome             │    │ ano           │
-                    │ categoria        │    │ mes           │
-                    │ preco            │    │ dia           │
-                    │ estoque          │    │ trimestre     │
-                    │ data_cadastro    │    │ dia_semana    │
-                    │ ativo            │    │ fim_semana    │
-                    │ extract_ts       │    └───────────────┘
-                    │ dw_load_ts       │
-                    └──────────────────┘
+                    │ id_produto (PK)  │    │ sk_tempo (PK) │
+                    │ nome             │    │ data_venda    │
+                    │ categoria        │    │ ano           │
+                    │ preco            │    │ mes           │
+                    └──────────────────┘    └───────────────┘
 ```
 
 **Nota:** A dimensão tempo (dim_tempo) pode ser adicionada futuramente para análises temporais mais detalhadas.
@@ -209,29 +179,18 @@ Não há `status` em pedidos nem `subtotal` em itens_pedido no ERP
 ### clientes → dim_cliente
 ```
 ERP (clientes)          →  DW (dim_cliente)
-id                      →  nk_cliente, sk_cliente
+id_cliente              →  id_cliente
 nome                    →  nome
 cidade                  →  cidade
-email                   →  email
-telefone                →  telefone
-data_cadastro           →  data_cadastro
-ativo                   →  ativo
-(NOW)                   →  extract_timestamp
-(NOW)                   →  dw_load_timestamp
 ```
 
 ### produtos → dim_produto
 ```
 ERP (produtos)          →  DW (dim_produto)
-id_produto              →  nk_produto, sk_produto
+id_produto              →  id_produto
 nome                    →  nome
 categoria               →  categoria
 preco                   →  preco
-estoque                 →  estoque
-data_cadastro           →  data_cadastro
-ativo                   →  ativo
-(NOW)                   →  extract_timestamp
-(NOW)                   →  dw_load_timestamp
 ```
 
 ### pedidos + itens_pedido → fato_vendas
@@ -270,8 +229,8 @@ quantidade*preco_unitario → valor_total
 ## Regras de Negócio
 
 ### Validação de Dados
-1. **Clientes**: Apenas clientes ativos (ativo = TRUE)
-2. **Produtos**: Apenas produtos ativos (ativo = TRUE)
+1. **Clientes**: Todos os clientes do ERP
+2. **Produtos**: Todos os produtos do ERP
 3. **Pedidos**: Sem filtro por status — pedidos não têm status no ERP
 4. **Vendas**: Valor total deve ser positivo
 5. **Quantidade**: Quantidade deve ser maior que zero
@@ -288,11 +247,9 @@ quantidade*preco_unitario → valor_total
 ### Índices Sugeridos (Curated Layer)
 ```sql
 -- dim_cliente
-CREATE INDEX idx_dim_cliente_sk_cliente ON dim_cliente(sk_cliente);
 CREATE INDEX idx_dim_cliente_cidade ON dim_cliente(cidade);
 
 -- dim_produto
-CREATE INDEX idx_dim_produto_sk_produto ON dim_produto(sk_produto);
 CREATE INDEX idx_dim_produto_categoria ON dim_produto(categoria);
 
 -- fato_vendas
@@ -348,7 +305,7 @@ CREATE INDEX idx_fato_vendas_data_pedido ON fato_vendas(data_pedido);
 
 ### Convenções de Nomenclatura
 - **Tabelas**: snake_case (ex: dim_cliente, fato_vendas)
-- **Colunas**: snake_case (ex: sk_cliente, valor_total)
+- **Colunas**: snake_case (ex: id_cliente, valor_total)
 - **Prefixos**: sk_, nk_ para chaves
 - **Sufixos**: _timestamp para datas/horas
 
