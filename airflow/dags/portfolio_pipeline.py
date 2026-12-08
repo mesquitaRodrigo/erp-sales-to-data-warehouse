@@ -14,16 +14,15 @@ Dependencies:
 extract_task >> curated_task >> analytics_task >> quality_task >> monitor_task >> tests_task
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from airflow import DAG
 from airflow.operators.bash import BashOperator
-from airflow.utils.dates import days_ago
 
 # Default arguments for the DAG
 default_args = {
     'owner': 'data-engineer',
     'depends_on_past': False,
-    'start_date': days_ago(1),
+    'start_date': datetime(2024, 1, 1, tzinfo=timezone.utc),
     'email_on_failure': False,
     'email_on_retry': False,
     'retries': 1,
@@ -37,7 +36,7 @@ dag = DAG(
     'portfolio_pipeline',
     default_args=default_args,
     description='Complete ETL Pipeline: ERP → Raw → Curated → Analytics → Quality → Tests',
-    schedule_interval='@daily',  # Run daily
+    schedule='@daily',  # Run daily
     catchup=False,
     tags=['etl', 'portfolio', 'data-engineering'],
 )
@@ -80,7 +79,7 @@ monitor_task = BashOperator(
 # Task 6: Run automated tests
 tests_task = BashOperator(
     task_id='tests_task',
-    bash_command='cd /opt/airflow/project && python3 test_project.py',
+    bash_command='cd /opt/airflow/project && python -m pytest tests/ -q',
     dag=dag,
 )
 

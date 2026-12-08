@@ -22,7 +22,7 @@ services:
       - portfolio_network
 
   airflow-init:
-    image: apache/airflow:2.8.0-python3.10
+    image: apache/airflow:2.11.2-python3.10
     container_name: airflow_init
     depends_on:
       postgres:
@@ -44,7 +44,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
     command: >
       bash -c "
-      pip install --user duckdb pandas sqlalchemy psycopg2-binary pyarrow &&
+      pip install --user "duckdb==1.5.6" "pandas==2.3.3" "sqlalchemy==2.0.59" "psycopg2-binary==2.9.13" "pyarrow==25.0.0" &&
       airflow db migrate &&
       airflow users create -r Admin -u $${AIRFLOW_ADMIN_USER} -e $${AIRFLOW_ADMIN_EMAIL} -f airflow -l admin -p $${AIRFLOW_ADMIN_PASSWORD}
       "
@@ -58,7 +58,7 @@ services:
       - portfolio_network
 
   airflow-webserver:
-    image: apache/airflow:2.8.0-python3.10
+    image: apache/airflow:2.11.2-python3.10
     container_name: airflow_webserver
     depends_on:
       postgres:
@@ -79,7 +79,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
     command: >
       bash -c "
-      pip install --user duckdb pandas sqlalchemy psycopg2-binary pyarrow &&
+      pip install --user "duckdb==1.5.6" "pandas==2.3.3" "sqlalchemy==2.0.59" "psycopg2-binary==2.9.13" "pyarrow==25.0.0" &&
       airflow webserver
       "
     ports:
@@ -99,7 +99,7 @@ services:
       - portfolio_network
 
   airflow-scheduler:
-    image: apache/airflow:2.8.0-python3.10
+    image: apache/airflow:2.11.2-python3.10
     container_name: airflow_scheduler
     depends_on:
       postgres:
@@ -120,7 +120,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
     command: >
       bash -c "
-      pip install --user duckdb pandas sqlalchemy psycopg2-binary pyarrow &&
+      pip install --user "duckdb==1.5.6" "pandas==2.3.3" "sqlalchemy==2.0.59" "psycopg2-binary==2.9.13" "pyarrow==25.0.0" &&
       airflow scheduler
       "
     volumes:
