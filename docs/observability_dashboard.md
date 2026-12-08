@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Observability Dashboard provides comprehensive visibility into the data pipeline's health, performance, and data quality. This document outlines the key indicators, SQL queries, and metrics available for monitoring the portfolio-data-engineering platform.
+The Observability Dashboard provides comprehensive visibility into the data pipeline's health, performance, and data quality. This document outlines the key indicators, SQL queries, and metrics available for monitoring the erp-sales-to-data-warehouse platform.
 
 ## Key Indicators
 
