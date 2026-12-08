@@ -117,7 +117,7 @@ O projeto simula um ambiente corporativo com uma arquitetura moderna de dados, i
 ## Estrutura do Projeto
 
 ```text
-portfolio-data-engineering/
+erp-sales-to-data-warehouse/
 
 ├── analytics/
 │   └── run_analytics.py
@@ -273,9 +273,9 @@ Validações:
 ### Clonar
 
 ```bash
-git clone https://github.com/mesquitaRodrigo/portfolio-data-engineering.git
+git clone https://github.com/mesquitaRodrigo/erp-sales-to-data-warehouse.git
 
-cd portfolio-data-engineering
+cd erp-sales-to-data-warehouse
 ```
 
 ### Instalar dependências
