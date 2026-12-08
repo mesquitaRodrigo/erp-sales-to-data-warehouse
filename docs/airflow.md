@@ -163,8 +163,8 @@ ls -la airflow/logs/
 
 1. Open browser to `http://localhost:8080`
 2. Login with credentials:
-   - Username: `admin`
-   - Password: `admin`
+   - Username: value of `AIRFLOW_ADMIN_USER` in `.env`
+   - Password: value of `AIRFLOW_ADMIN_PASSWORD` in `.env`
 
 ## Monitoring
 
