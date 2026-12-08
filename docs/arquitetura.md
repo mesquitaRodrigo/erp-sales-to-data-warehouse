@@ -100,8 +100,7 @@ Este projeto implementa uma arquitetura em camadas inspirada em Data Lake + Data
 - **Características**:
   - Modelo estrela (Star Schema)
   - Dados limpos e transformados
-  - Chaves surrogate (sk_) e natural (nk_)
-  - Metadados de carga (dw_load_timestamp)
+  - Chaves naturais do ERP (id_pedido, id_cliente, id_produto)
   - Otimizado para consultas analíticas
 
 ### 4. DuckDB - Motor Analítico
@@ -148,7 +147,8 @@ Este projeto implementa uma arquitetura em camadas inspirada em Data Lake + Data
 - **Scripts**:
   - criar_dim_cliente.py
   - criar_dim_produto.py
-  - criar_fato_vendas.py
+  - build_curated_layer.py (implementação canônica de dim_cliente, dim_produto, dim_data e fato_vendas)
+  - criar_fato_vendas.py (atalho que reutiliza `create_fato_vendas()` de build_curated_layer.py)
 - **SQL**: `sql/transform/`
 - **Função**: Transformar dados brutos em modelo dimensional
 - **Lógica**:
