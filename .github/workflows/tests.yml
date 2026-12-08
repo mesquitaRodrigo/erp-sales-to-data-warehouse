@@ -13,59 +13,20 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    
-    services:
-      postgres:
-        image: postgres:15-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_HOST_AUTH_METHOD: trust  # ephemeral CI container only, no password, destroyed after the run
-          POSTGRES_DB: portfolio_db
-        ports:
-          - 5434:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      
+
       - name: Set up Python
         uses: actions/setup-python@v4
         with:
           python-version: '3.10'
-      
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      
-      - name: Wait for PostgreSQL
-        run: |
-          until pg_isready -h localhost -p 5434 -U postgres; do
-            echo "Waiting for PostgreSQL..."
-            sleep 2
-          done
-      
-      - name: Initialize database
-        run: |
-           psql -h localhost -p 5434 -U postgres -d portfolio_db -f sql/ddl/create_erp_schema.sql
-           psql -h localhost -p 5434 -U postgres -d portfolio_db -f sql/ddl/load_sample_data.sql
-           psql -h localhost -p 5434 -U postgres -d portfolio_db -f sql/dw/create_dw_schema.sql
-      
+
       - name: Run tests
-        run: python3 test_project.py
-        env:
-          DATABASE_URL: postgresql://postgres@localhost:5434/portfolio_db
-      
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-results
-          path: |
-            data/
-            logs/
+        run: python -m pytest tests/ -v
