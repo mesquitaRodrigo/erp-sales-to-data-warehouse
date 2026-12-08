@@ -73,8 +73,8 @@ def test_fato_vendas_excludes_orphan_items(curated):
     """Items whose pedido does not exist are dropped by the inner join."""
     fato = curated["fato_vendas"]
     assert 99 not in set(fato["id_pedido"])
-    # 3 of the 4 synthetic items belong to real orders.
-    assert len(fato) == 3
+    # 4 of the 5 synthetic items belong to real orders.
+    assert len(fato) == 4
 
 
 def test_fato_vendas_foreign_keys(curated):

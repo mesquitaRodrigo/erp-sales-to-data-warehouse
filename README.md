@@ -50,6 +50,9 @@ O projeto simula um ambiente corporativo com uma arquitetura moderna de dados, i
 | Top Clientes                                   |
 | Top Produtos                                   |
 | Receita Mensal                                 |
+| Ticket Mediana                               |
+| Receita Diária                               |
+| Concentração por Produto                     |
 +------------------------------------------------+
                         |
                         v
@@ -204,10 +207,13 @@ Tabelas:
 * receita_por_produto
 * receita_por_cidade
 * ticket_medio
+* ticket_mediana
 * produto_mais_vendido
 * top_clientes
 * top_produtos
 * receita_mensal
+* receita_diaria
+* concentracao_produto
 
 ---
 
@@ -261,8 +267,9 @@ O que eles validam:
   e exclusão de itens órfãos
 * SQL de transformação (`sql/transform/`): mesmo modelo canônico
   da implementação em Python
-* Analytics SQL: receita total, ticket médio por pedido (não por
-  item), receita por cliente/produto e top produtos
+* Analytics SQL: receita total, ticket médio e ticket mediana por
+  pedido (não por item), receita por cliente/produto, receita diária
+  e concentração de produtos
 * `config/settings.py`: sem senha padrão, erro claro sem
   `DB_USER`/`DB_PASSWORD` e aceite de `DATABASE_URL`
 

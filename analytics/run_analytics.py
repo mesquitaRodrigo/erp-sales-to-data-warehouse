@@ -12,6 +12,9 @@ This script orchestrates the execution of all analytics metrics:
 - Top 5 Clientes
 - Top 5 Produtos
 - Receita Mensal
+- Ticket Mediana
+- Receita Diária
+- Concentração por Produto
 
 All metrics are calculated exclusively from the Curated Layer using DuckDB.
 """
@@ -108,6 +111,30 @@ class AnalyticsOrchestrator:
         self.results['top_produtos'] = (len(df), df)
         return df
     
+    def execute_ticket_mediana(self) -> pd.DataFrame:
+        """Execute ticket_mediana analytics"""
+        logger.info("[INFO] Ticket Mediana calculado")
+        from analytics.ticket_mediana import calculate_median_ticket
+        df = calculate_median_ticket()
+        self.results['ticket_mediana'] = (len(df), df)
+        return df
+
+    def execute_receita_diaria(self) -> pd.DataFrame:
+        """Execute receita_diaria analytics"""
+        logger.info("[INFO] Receita Diária calculada")
+        from analytics.receita_diaria import calculate_receita_diaria
+        df = calculate_receita_diaria()
+        self.results['receita_diaria'] = (len(df), df)
+        return df
+
+    def execute_concentracao_produto(self) -> pd.DataFrame:
+        """Execute concentracao_produto analytics"""
+        logger.info("[INFO] Concentração por Produto calculada")
+        from analytics.concentracao_produto import calculate_concentracao_produto
+        df = calculate_concentracao_produto()
+        self.results['concentracao_produto'] = (len(df), df)
+        return df
+
     def execute_receita_mensal(self) -> pd.DataFrame:
         """Execute receita_mensal analytics"""
         logger.info("[INFO] Receita Mensal calculada")
@@ -135,7 +162,13 @@ class AnalyticsOrchestrator:
             self.execute_top_clientes()
             self.execute_top_produtos()
             self.execute_receita_mensal()
-            
+
+            self.execute_ticket_mediana()
+
+            self.execute_receita_diaria()
+
+            self.execute_concentracao_produto()
+
             # Print final report
             self.print_final_report()
             
@@ -169,7 +202,10 @@ class AnalyticsOrchestrator:
             'produto_mais_vendido': 'produto_mais_vendido',
             'top_clientes': 'top_clientes',
             'top_produtos': 'top_produtos',
-            'receita_mensal': 'receita_mensal'
+            'receita_mensal': 'receita_mensal',
+            'ticket_mediana': 'ticket_mediana',
+            'receita_diaria': 'receita_diaria',
+            'concentracao_produto': 'concentracao_produto'
         }
         
         for key, name in metric_names.items():

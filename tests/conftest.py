@@ -1,9 +1,12 @@
 """Shared fixtures for the pytest suite.
 
 The tests are rule-based, not count-based: they use a small synthetic
-dataset (3 clients, 3 products, 3 orders, 4 items, one of them orphan)
+dataset (3 clients, 3 products, 3 orders, 5 items, one of them orphan)
 in a temporary directory, so they pass for any dataset size and fail
 when a transformation rule breaks, not when a count changes.
+
+The per-order totals are 6100, 600 and 200, so the median (600)
+differs from the mean (2300).
 """
 
 import sys
@@ -24,6 +27,7 @@ def workspace(tmp_path, monkeypatch):
 
     The data deliberately differs from the seed data (different counts
     and values) so the tests cannot pass by hardcoding seed totals.
+    Per-order totals are 6100, 600 and 200.
     """
     monkeypatch.chdir(tmp_path)
     raw_dir = tmp_path / "data" / "raw"
@@ -59,7 +63,8 @@ def workspace(tmp_path, monkeypatch):
             {"id_item": 2, "id_pedido": 1, "id_produto": 2, "quantidade": 1, "preco_unitario": 100.00},
             {"id_item": 3, "id_pedido": 2, "id_produto": 3, "quantidade": 3, "preco_unitario": 200.00},
             # Orphan item: pedido 99 does not exist, the inner join must drop it.
-            {"id_item": 4, "id_pedido": 99, "id_produto": 1, "quantidade": 1, "preco_unitario": 3000.00},
+            {"id_item": 4, "id_pedido": 3, "id_produto": 3, "quantidade": 1, "preco_unitario": 200.00},
+            {"id_item": 5, "id_pedido": 99, "id_produto": 1, "quantidade": 1, "preco_unitario": 3000.00},
         ]
     ).to_parquet(raw_dir / "itens_pedido.parquet", index=False)
 
