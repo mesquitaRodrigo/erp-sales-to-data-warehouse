@@ -75,7 +75,12 @@ def extract_table(engine: object, table_name: str) -> pd.DataFrame:
     try:
         logger.info(f"Extraindo tabela: {table_name}")
         query = f"SELECT * FROM {table_name}"
-        df = pd.read_sql(query, engine)
+        # pd.read_sql nao funciona com pandas 2.x + SQLAlchemy 1.4 (versao
+        # do Airflow): nem Engine nem Connection sao reconhecidos. Ler via
+        # execute() e montar o DataFrame funciona nas duas versoes.
+        with engine.connect() as conn:
+            result = conn.execute(text(query))
+            df = pd.DataFrame(result.fetchall(), columns=result.keys())
         logger.info(f"{len(df)} registros extraídos de {table_name}")
         return df
     except Exception as e:
@@ -138,6 +143,7 @@ def main() -> None:
         logger.info("=" * 60)
         
         # Extract each table
+        failed_tables = []
         for table_name, file_path in tables.items():
             try:
                 df = extract_table(engine, table_name)
@@ -146,6 +152,7 @@ def main() -> None:
             except Exception as e:
                 logger.error(f"Falha ao extrair tabela {table_name}: {e}")
                 extraction_stats[table_name] = 0
+                failed_tables.append(table_name)
         
         logger.info("=" * 60)
         logger.info("Extração concluída com sucesso")
@@ -153,6 +160,10 @@ def main() -> None:
         
         # Display statistics
         display_statistics(extraction_stats)
+
+        if failed_tables:
+            logger.error(f"Extracao falhou para as tabelas: {', '.join(failed_tables)}")
+            sys.exit(1)
         
     except Exception as e:
         logger.error(f"Erro fatal durante extração: {e}")
