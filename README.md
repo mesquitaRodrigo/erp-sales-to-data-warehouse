@@ -293,8 +293,12 @@ cd erp-sales-to-data-warehouse
 
 ```bash
 cp .env.example .env
-# Edite .env e escolha uma senha forte para DB_PASSWORD
+# Edite .env e preencha as variáveis.
 ```
+
+- Escolha uma senha forte para `DB_PASSWORD` e use a **mesma senha** em `POSTGRES_PASSWORD` (é o mesmo banco).
+- Escolha uma senha para `AIRFLOW_ADMIN_PASSWORD` (login do Airflow).
+- Gere as duas chaves do Airflow, uma para cada variável, com `openssl rand -base64 32` e cole em `AIRFLOW_FERNET_KEY` e `AIRFLOW_WEBSERVER_SECRET_KEY`.
 
 Nunca commite o `.env`. Não há senha padrão no projeto.
 
